@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <!-- Header -->
+    <header class="bg-blue-600 text-white shadow-lg">
+        <div class="container mx-auto px-4 py-6">
+            <h1 class="text-3xl font-bold text-center">
+                <i class="fas fa-tasks mr-2"></i>
+                Todo Application
+            </h1>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <!-- Add Todo Form -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+            <h2 class="text-xl font-semibold mb-4 text-gray-800">Add New Todo</h2>
+            <form id="todoForm" class="space-y-4">
+                <div>
+                    <label for="todoTitle" class="block text-sm font-medium text-gray-700 mb-1">Title *</label>
+                    <input 
+                        type="text" 
+                        id="todoTitle" 
+                        required
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        placeholder="Enter todo title..."
+                    >
+                </div>
+                <div>
+                    <label for="todoDescription" class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                    <textarea 
+                        id="todoDescription" 
+                        rows="3"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        placeholder="Enter todo description (optional)..."
+                    ></textarea>
+                </div>
+                <button 
+                    type="submit" 
+                    class="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition duration-200"
+                >
+                    <i class="fas fa-plus mr-2"></i>Add Todo
+                </button>
+            </form>
+        </div>
+
+        <!-- Filter Buttons -->
+        <div class="flex flex-wrap gap-2 mb-6">
+            <button 
+                id="filterAll" 
+                class="px-4 py-2 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300 transition duration-200 filter-btn active"
+            >
+                All
+            </button>
+            <button 
+                id="filterActive" 
+                class="px-4 py-2 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300 transition duration-200 filter-btn"
+            >
+                Active
+            </button>
+            <button 
+                id="filterCompleted" 
+                class="px-4 py-2 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300 transition duration-200 filter-btn"
+            >
+                Completed
+            </button>
+        </div>
+
+        <!-- Loading Spinner -->
+        <div id="loadingSpinner" class="hidden text-center py-8">
+            <i class="fas fa-spinner fa-spin text-3xl text-blue-600"></i>
+            <p class="mt-2 text-gray-600">Loading todos...</p>
+        </div>
+
+        <!-- Error Message -->
+        <div id="errorMessage" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-md mb-4">
+            <i class="fas fa-exclamation-triangle mr-2"></i>
+            <span id="errorText"></span>
+        </div>
+
+        <!-- Success Message -->
+        <div id="successMessage" class="hidden bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-md mb-4">
+            <i class="fas fa-check-circle mr-2"></i>
+            <span id="successText"></span>
+        </div>
+
+        <!-- Todo List -->
+        <div class="bg-white rounded-lg shadow-md">
+            <div class="p-4 border-b border-gray-200">
+                <h2 class="text-xl font-semibold text-gray-800">
+                    <i class="fas fa-list mr-2"></i>
+                    Your Todos
+                    <span id="todoCount" class="text-sm text-gray-500 font-normal ml-2">(0 items)</span>
+                </h2>
+            </div>
+            <div id="todoList" class="divide-y divide-gray-200">
+                <!-- Todos will be dynamically inserted here -->
+            </div>
+            
+            <!-- Empty State -->
+            <div id="emptyState" class="text-center py-12 text-gray-500">
+                <i class="fas fa-clipboard-list text-4xl mb-4"></i>
+                <p class="text-lg">No todos yet!</p>
+                <p class="text-sm">Add your first todo above to get started.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="editModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white p-6 rounded-lg shadow-xl max-w-md w-full mx-4">
+            <h3 class="text-lg font-semibold mb-4">Edit Todo</h3>
+            <form id="editForm">
+                <div class="mb-4">
+                    <label for="editTitle" class="block text-sm font-medium text-gray-700 mb-1">Title *</label>
+                    <input 
+                        type="text" 
+                        id="editTitle" 
+                        required
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                </div>
+                <div class="mb-4">
+                    <label for="editDescription" class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                    <textarea 
+                        id="editDescription" 
+                        rows="3"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    ></textarea>
+                </div>
+                <div class="flex gap-2">
+                    <button 
+                        type="submit" 
+                        class="flex-1 bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition duration-200"
+                    >
+                        Save Changes
+                    </button>
+                    <button 
+                        type="button" 
+                        id="cancelEdit"
+                        class="flex-1 bg-gray-300 text-gray-700 py-2 px-4 rounded-md hover:bg-gray-400 transition duration-200"
+                    >
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

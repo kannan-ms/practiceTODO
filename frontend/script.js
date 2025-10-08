@@ -5,6 +5,7 @@ const API_BASE_URL = `${window.location.origin}/api`;
 let todos = [];
 let currentFilter = 'all';
 let editingTodoId = null;
+let searchQuery = '';
 
 // DOM Elements
 const todoForm = document.getElementById('todoForm');
@@ -31,6 +32,8 @@ const filterButtons = {
     completed: document.getElementById('filterCompleted')
 };
 
+const searchInput = document.getElementById('searchInput');
+
 // Initialize app
 document.addEventListener('DOMContentLoaded', () => {
     setupEventListeners();
@@ -55,6 +58,18 @@ function setupEventListeners() {
             closeEditModal();
         }
     });
+
+    // Search input with debounce
+    if (searchInput) {
+        let debounceTimer = null;
+        searchInput.addEventListener('input', (e) => {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(() => {
+                searchQuery = e.target.value.trim();
+                loadTodos();
+            }, 400); // 400ms debounce
+        });
+    }
 }
 
 // API Functions
@@ -86,7 +101,8 @@ async function apiRequest(endpoint, options = {}) {
 
 async function loadTodos() {
     try {
-        todos = await apiRequest('/todos');
+        const searchParam = searchQuery ? `?search=${encodeURIComponent(searchQuery)}` : '';
+        todos = await apiRequest(`/todos${searchParam}`);
         renderTodos();
         updateTodoCount();
     } catch (error) {
@@ -266,7 +282,7 @@ function renderTodos() {
                 <div class="flex gap-2 flex-shrink-0">
                     <button 
                         onclick="handleTodoClick('edit', '${todo._id}')"
-                        class="text-blue-500 hover:text-blue-700 p-1 rounded hover:bg-blue-50 transition-colors"
+                        class="text-pink-500 hover:text-pink-700 p-1 rounded hover:bg-pink-50 transition-colors"
                         title="Edit todo"
                     >
                         <i class="fas fa-edit"></i>
@@ -299,8 +315,8 @@ function setFilter(filter) {
     currentFilter = filter;
 
     // Update active button
-    Object.values(filterButtons).forEach(btn => btn.classList.remove('active', 'bg-blue-500', 'text-white'));
-    filterButtons[filter].classList.add('active', 'bg-blue-500', 'text-white');
+    Object.values(filterButtons).forEach(btn => btn.classList.remove('active', 'bg-pink-500', 'text-white'));
+    filterButtons[filter].classList.add('active', 'bg-pink-500', 'text-white');
 
     renderTodos();
     updateTodoCount();

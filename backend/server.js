@@ -47,6 +47,9 @@ const TodoSchema = new mongoose.Schema({
     }
 });
 
+// Create a text index for efficient search on title and description
+TodoSchema.index({ title: 'text', description: 'text' });
+
 const Todo = mongoose.model('Todo', TodoSchema);
 
 // Routes
@@ -54,7 +57,28 @@ const Todo = mongoose.model('Todo', TodoSchema);
 // Get all todos
 app.get('/api/todos', async (req, res) => {
     try {
-        const todos = await Todo.find().sort({ createdAt: -1 });
+        const { search } = req.query;
+
+        let query = {};
+
+        if (search) {
+            // Prefer text search when index is available
+            // Use case-insensitive regex fallback for simple deployments
+            try {
+                query = { $text: { $search: search } };
+                // Use projection to include text score if desired in future
+            } catch (err) {
+                // If text search fails (shouldn't normally), fallback to regex
+                query = {
+                    $or: [
+                        { title: { $regex: search, $options: 'i' } },
+                        { description: { $regex: search, $options: 'i' } }
+                    ]
+                };
+            }
+        }
+
+        const todos = await Todo.find(query).sort({ createdAt: -1 });
         res.json(todos);
     } catch (error) {
         res.status(500).json({ error: error.message });
